@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Save,
   Loader2,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,58 @@ function ColorRow({
   );
 }
 
+function SliderRow({
+  label,
+  value,
+  min,
+  max,
+  unit,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  unit?: string;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-cyan-200/60 text-xs font-medium uppercase tracking-wide">{label}</span>
+        <span className="text-cyan-400 text-xs font-mono tabular-nums">
+          {value}{unit ?? ""}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={value}
+        onChange={e => onChange(Number(e.target.value))}
+        className="w-full h-1.5 rounded-full appearance-none cursor-pointer
+          bg-white/10
+          [&::-webkit-slider-thumb]:appearance-none
+          [&::-webkit-slider-thumb]:w-4
+          [&::-webkit-slider-thumb]:h-4
+          [&::-webkit-slider-thumb]:rounded-full
+          [&::-webkit-slider-thumb]:bg-cyan-400
+          [&::-webkit-slider-thumb]:shadow-[0_0_8px_rgba(6,182,212,0.6)]
+          [&::-webkit-slider-thumb]:transition-shadow
+          [&::-webkit-slider-thumb]:hover:shadow-[0_0_14px_rgba(6,182,212,0.8)]
+          [&::-moz-range-thumb]:w-4
+          [&::-moz-range-thumb]:h-4
+          [&::-moz-range-thumb]:rounded-full
+          [&::-moz-range-thumb]:bg-cyan-400
+          [&::-moz-range-thumb]:border-0"
+        style={{
+          background: `linear-gradient(to right, #06b6d4 ${((value - min) / (max - min)) * 100}%, rgba(255,255,255,0.1) ${((value - min) / (max - min)) * 100}%)`,
+        }}
+      />
+    </div>
+  );
+}
+
 export default function AdminPersonalizacao() {
   const { user } = useAuth();
   const { config, setConfig } = usePlatformTheme();
@@ -91,6 +144,13 @@ export default function AdminPersonalizacao() {
   const [bgImageFile, setBgImageFile] = useState<File | null>(null);
   const [bgImagePreview, setBgImagePreview] = useState<string | null>(null);
   const [savedBgImageUrl, setSavedBgImageUrl] = useState<string | null>(null);
+
+  // Advanced image controls
+  const [imgOpacity, setImgOpacity] = useState(PLATFORM_CONFIG_DEFAULTS.bgImageOpacity);
+  const [imgBlur, setImgBlur] = useState(PLATFORM_CONFIG_DEFAULTS.bgImageBlur);
+  const [imgScale, setImgScale] = useState(PLATFORM_CONFIG_DEFAULTS.bgImageScale);
+  const [imgX, setImgX] = useState(PLATFORM_CONFIG_DEFAULTS.bgImageX);
+  const [imgY, setImgY] = useState(PLATFORM_CONFIG_DEFAULTS.bgImageY);
 
   const [isDragging, setIsDragging] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -104,6 +164,11 @@ export default function AdminPersonalizacao() {
       accentColor: config.accentColor,
     });
     setSavedBgImageUrl(config.bgImageUrl);
+    setImgOpacity(config.bgImageOpacity);
+    setImgBlur(config.bgImageBlur);
+    setImgScale(config.bgImageScale);
+    setImgX(config.bgImageX);
+    setImgY(config.bgImageY);
   }, [config]);
 
   // Active preview URL: prefer local blob (unsaved), fall back to saved
@@ -137,6 +202,11 @@ export default function AdminPersonalizacao() {
 
   const resetToDefaults = useCallback(() => {
     setTokens(DEFAULT_TOKENS);
+    setImgOpacity(PLATFORM_CONFIG_DEFAULTS.bgImageOpacity);
+    setImgBlur(PLATFORM_CONFIG_DEFAULTS.bgImageBlur);
+    setImgScale(PLATFORM_CONFIG_DEFAULTS.bgImageScale);
+    setImgX(PLATFORM_CONFIG_DEFAULTS.bgImageX);
+    setImgY(PLATFORM_CONFIG_DEFAULTS.bgImageY);
     removeImage();
   }, [removeImage]);
 
@@ -182,6 +252,11 @@ export default function AdminPersonalizacao() {
         glassColor: tokens.glassColor,
         accentColor: tokens.accentColor,
         bgImageUrl: finalBgImageUrl,
+        bgImageOpacity: imgOpacity,
+        bgImageBlur: imgBlur,
+        bgImageScale: imgScale,
+        bgImageX: imgX,
+        bgImageY: imgY,
       };
 
       const { error } = await upsertPlatformConfig(newConfig);
@@ -321,6 +396,57 @@ export default function AdminPersonalizacao() {
             )}
           </Card>
 
+          {/* Advanced image controls */}
+          <Card className="p-5 flex flex-col gap-5">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-cyan-400" strokeWidth={1.5} />
+              <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
+                Ajustes Avançados da Imagem
+              </h2>
+            </div>
+
+            <SliderRow
+              label="Opacidade da Imagem"
+              value={imgOpacity}
+              min={0}
+              max={100}
+              unit="%"
+              onChange={setImgOpacity}
+            />
+            <SliderRow
+              label="Desfoque / Blur"
+              value={imgBlur}
+              min={0}
+              max={20}
+              unit="px"
+              onChange={setImgBlur}
+            />
+            <SliderRow
+              label="Zoom / Escala"
+              value={imgScale}
+              min={100}
+              max={200}
+              unit="%"
+              onChange={setImgScale}
+            />
+            <SliderRow
+              label="Posição Horizontal X"
+              value={imgX}
+              min={0}
+              max={100}
+              unit="%"
+              onChange={setImgX}
+            />
+            <SliderRow
+              label="Posição Vertical Y"
+              value={imgY}
+              min={0}
+              max={100}
+              unit="%"
+              onChange={setImgY}
+            />
+          </Card>
+
           {/* Restore defaults */}
           <Button
             variant="secondary"
@@ -371,14 +497,25 @@ export default function AdminPersonalizacao() {
             {/* Sandbox viewport */}
             <div
               className="relative rounded-xl overflow-hidden flex items-center justify-center"
-              style={{
-                minHeight: 400,
-                backgroundColor: tokens.bgColor,
-                ...(previewBgImage
-                  ? { backgroundImage: `url(${previewBgImage})`, backgroundSize: "cover", backgroundPosition: "center" }
-                  : {}),
-              }}
+              style={{ minHeight: 400, backgroundColor: tokens.bgColor }}
             >
+              {/* Background image layer — isolated so controls only affect the image */}
+              {previewBgImage && (
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    backgroundImage: `url(${previewBgImage})`,
+                    backgroundSize: "cover",
+                    backgroundPosition: `${imgX}% ${imgY}%`,
+                    opacity: imgOpacity / 100,
+                    filter: imgBlur > 0 ? `blur(${imgBlur}px)` : undefined,
+                    transform: imgScale !== 100 ? `scale(${imgScale / 100})` : undefined,
+                    transformOrigin: "center",
+                  }}
+                />
+              )}
+
               {/* Ambient glow */}
               <div
                 className="absolute inset-0 pointer-events-none"

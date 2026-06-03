@@ -5,6 +5,11 @@ export type PlatformConfig = {
   glassColor: string;
   accentColor: string;
   bgImageUrl: string | null;
+  bgImageOpacity: number;
+  bgImageBlur: number;
+  bgImageScale: number;
+  bgImageX: number;
+  bgImageY: number;
 };
 
 export const PLATFORM_CONFIG_DEFAULTS: PlatformConfig = {
@@ -12,12 +17,19 @@ export const PLATFORM_CONFIG_DEFAULTS: PlatformConfig = {
   glassColor: "#06181d",
   accentColor: "#06b6d4",
   bgImageUrl: null,
+  bgImageOpacity: 20,
+  bgImageBlur: 0,
+  bgImageScale: 100,
+  bgImageX: 50,
+  bgImageY: 50,
 };
 
 export async function fetchPlatformConfig(): Promise<PlatformConfig> {
   const { data, error } = await supabase
     .from("platform_config")
-    .select("bg_color, glass_color, accent_color, bg_image_url")
+    .select(
+      "bg_color, glass_color, accent_color, bg_image_url, bg_image_opacity, bg_image_blur, bg_image_scale, bg_image_x, bg_image_y",
+    )
     .eq("id", 1)
     .maybeSingle();
 
@@ -28,6 +40,11 @@ export async function fetchPlatformConfig(): Promise<PlatformConfig> {
     glassColor: data.glass_color ?? PLATFORM_CONFIG_DEFAULTS.glassColor,
     accentColor: data.accent_color ?? PLATFORM_CONFIG_DEFAULTS.accentColor,
     bgImageUrl: (data.bg_image_url as string | null) ?? null,
+    bgImageOpacity: (data.bg_image_opacity as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageOpacity,
+    bgImageBlur: (data.bg_image_blur as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageBlur,
+    bgImageScale: (data.bg_image_scale as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageScale,
+    bgImageX: (data.bg_image_x as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageX,
+    bgImageY: (data.bg_image_y as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageY,
   };
 }
 
@@ -41,6 +58,11 @@ export async function upsertPlatformConfig(
       glass_color: cfg.glassColor,
       accent_color: cfg.accentColor,
       bg_image_url: cfg.bgImageUrl,
+      bg_image_opacity: cfg.bgImageOpacity,
+      bg_image_blur: cfg.bgImageBlur,
+      bg_image_scale: cfg.bgImageScale,
+      bg_image_x: cfg.bgImageX,
+      bg_image_y: cfg.bgImageY,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "id" },
