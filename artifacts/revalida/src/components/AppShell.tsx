@@ -4,7 +4,7 @@ import { BottomNav } from "./BottomNav";
 import { usePlatformTheme } from "@/contexts/PlatformThemeContext";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { config } = usePlatformTheme();
+  const { config, isLoaded } = usePlatformTheme();
 
   const hasAnim = config.bgImageAnimation !== "none";
 
@@ -13,8 +13,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       className="relative min-h-[100dvh] flex flex-col text-foreground overflow-hidden"
       style={{ backgroundColor: config.bgColor }}
     >
-      {/* ── Background media layer ───────────────────────────────────────── */}
-      {config.bgMediaType === "video" && config.bgVideoUrl ? (
+      {/* ── Background media layer — only after DB config is loaded ─────── */}
+      {isLoaded && config.bgMediaType === "video" && config.bgVideoUrl ? (
         <video
           key={config.bgVideoUrl}
           src={config.bgVideoUrl}
@@ -31,7 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             transformOrigin: "center",
           }}
         />
-      ) : config.bgImageUrl ? (
+      ) : isLoaded && config.bgImageUrl ? (
         /* Outer wrapper: opacity + blur only, never affects content */
         <div
           aria-hidden="true"
