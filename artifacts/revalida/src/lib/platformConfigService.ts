@@ -10,6 +10,10 @@ export type PlatformConfig = {
   bgImageScale: number;
   bgImageX: number;
   bgImageY: number;
+  bgMediaType: string;
+  bgVideoUrl: string | null;
+  bgImageAnimation: string;
+  bgImageAnimationSpeed: number;
   // ── Login screen (independent) ────────────────────────────────────────────
   loginBgColor: string;
   loginGlassColor: string;
@@ -20,6 +24,10 @@ export type PlatformConfig = {
   loginBgImageScale: number;
   loginBgImageX: number;
   loginBgImageY: number;
+  loginBgMediaType: string;
+  loginBgVideoUrl: string | null;
+  loginBgImageAnimation: string;
+  loginBgImageAnimationSpeed: number;
 };
 
 export const PLATFORM_CONFIG_DEFAULTS: PlatformConfig = {
@@ -32,6 +40,10 @@ export const PLATFORM_CONFIG_DEFAULTS: PlatformConfig = {
   bgImageScale: 100,
   bgImageX: 50,
   bgImageY: 50,
+  bgMediaType: "image",
+  bgVideoUrl: null,
+  bgImageAnimation: "none",
+  bgImageAnimationSpeed: 60,
   loginBgColor: "#03161a",
   loginGlassColor: "#06181d",
   loginAccentColor: "#06b6d4",
@@ -41,6 +53,10 @@ export const PLATFORM_CONFIG_DEFAULTS: PlatformConfig = {
   loginBgImageScale: 100,
   loginBgImageX: 50,
   loginBgImageY: 50,
+  loginBgMediaType: "image",
+  loginBgVideoUrl: null,
+  loginBgImageAnimation: "none",
+  loginBgImageAnimationSpeed: 60,
 };
 
 export async function fetchPlatformConfig(): Promise<PlatformConfig> {
@@ -48,7 +64,9 @@ export async function fetchPlatformConfig(): Promise<PlatformConfig> {
     .from("platform_config")
     .select(
       "bg_color, glass_color, accent_color, bg_image_url, bg_image_opacity, bg_image_blur, bg_image_scale, bg_image_x, bg_image_y, " +
-      "login_bg_color, login_glass_color, login_accent_color, login_bg_image_url, login_bg_image_opacity, login_bg_image_blur, login_bg_image_scale, login_bg_image_x, login_bg_image_y",
+      "bg_media_type, bg_video_url, bg_image_animation, bg_image_animation_speed, " +
+      "login_bg_color, login_glass_color, login_accent_color, login_bg_image_url, login_bg_image_opacity, login_bg_image_blur, login_bg_image_scale, login_bg_image_x, login_bg_image_y, " +
+      "login_bg_media_type, login_bg_video_url, login_bg_image_animation, login_bg_image_animation_speed",
     )
     .eq("id", 1)
     .maybeSingle();
@@ -65,6 +83,10 @@ export async function fetchPlatformConfig(): Promise<PlatformConfig> {
     bgImageScale: (data.bg_image_scale as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageScale,
     bgImageX: (data.bg_image_x as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageX,
     bgImageY: (data.bg_image_y as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageY,
+    bgMediaType: (data.bg_media_type as string | null) ?? PLATFORM_CONFIG_DEFAULTS.bgMediaType,
+    bgVideoUrl: (data.bg_video_url as string | null) ?? null,
+    bgImageAnimation: (data.bg_image_animation as string | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageAnimation,
+    bgImageAnimationSpeed: (data.bg_image_animation_speed as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageAnimationSpeed,
     loginBgColor: (data.login_bg_color as string | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgColor,
     loginGlassColor: (data.login_glass_color as string | null) ?? PLATFORM_CONFIG_DEFAULTS.loginGlassColor,
     loginAccentColor: (data.login_accent_color as string | null) ?? PLATFORM_CONFIG_DEFAULTS.loginAccentColor,
@@ -74,6 +96,10 @@ export async function fetchPlatformConfig(): Promise<PlatformConfig> {
     loginBgImageScale: (data.login_bg_image_scale as number | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageScale,
     loginBgImageX: (data.login_bg_image_x as number | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageX,
     loginBgImageY: (data.login_bg_image_y as number | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageY,
+    loginBgMediaType: (data.login_bg_media_type as string | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgMediaType,
+    loginBgVideoUrl: (data.login_bg_video_url as string | null) ?? null,
+    loginBgImageAnimation: (data.login_bg_image_animation as string | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageAnimation,
+    loginBgImageAnimationSpeed: (data.login_bg_image_animation_speed as number | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageAnimationSpeed,
   };
 }
 
@@ -92,6 +118,10 @@ export async function upsertPlatformConfig(
       bg_image_scale: cfg.bgImageScale,
       bg_image_x: cfg.bgImageX,
       bg_image_y: cfg.bgImageY,
+      bg_media_type: cfg.bgMediaType,
+      bg_video_url: cfg.bgVideoUrl,
+      bg_image_animation: cfg.bgImageAnimation,
+      bg_image_animation_speed: cfg.bgImageAnimationSpeed,
       login_bg_color: cfg.loginBgColor,
       login_glass_color: cfg.loginGlassColor,
       login_accent_color: cfg.loginAccentColor,
@@ -101,6 +131,10 @@ export async function upsertPlatformConfig(
       login_bg_image_scale: cfg.loginBgImageScale,
       login_bg_image_x: cfg.loginBgImageX,
       login_bg_image_y: cfg.loginBgImageY,
+      login_bg_media_type: cfg.loginBgMediaType,
+      login_bg_video_url: cfg.loginBgVideoUrl,
+      login_bg_image_animation: cfg.loginBgImageAnimation,
+      login_bg_image_animation_speed: cfg.loginBgImageAnimationSpeed,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "id" },

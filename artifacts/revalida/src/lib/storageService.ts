@@ -24,7 +24,10 @@ type UploadInput = {
 const MAX_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
-// ─── Upload ───────────────────────────────────────────────────────────────────
+const MAX_VIDEO_SIZE_BYTES = 200 * 1024 * 1024;
+const ALLOWED_VIDEO_MIME_TYPES = ["video/mp4", "video/webm"];
+
+// ─── Upload de imagem ─────────────────────────────────────────────────────────
 
 /**
  * Sistema único de upload. Salva o arquivo em `{bucket}/{userId}/{filename}`.
@@ -58,6 +61,45 @@ export async function uploadFile({
   const { error: uploadError } = await supabase.storage
     .from(bucket)
     .upload(filePath, file, { cacheControl: "3600", upsert, contentType: file.type });
+
+  if (uploadError) {
+    return { storagePath: null, publicUrl: null, error: uploadError.message };
+  }
+
+  const { data } = supabase.storage.from(bucket).getPublicUrl(filePath);
+  return { storagePath, publicUrl: data.publicUrl, error: null };
+}
+
+// ─── Upload de vídeo ──────────────────────────────────────────────────────────
+
+/**
+ * Upload dedicado para arquivos de vídeo (.mp4, .webm).
+ * Limite: 200 MB. Usa o mesmo padrão de path do uploadFile.
+ */
+export async function uploadVideoFile({
+  file,
+  bucket,
+  userId,
+  slug,
+}: UploadInput): Promise<UploadResult> {
+  if (!ALLOWED_VIDEO_MIME_TYPES.includes(file.type)) {
+    return { storagePath: null, publicUrl: null, error: "Tipo não permitido. Use MP4 ou WebM." };
+  }
+  if (file.size > MAX_VIDEO_SIZE_BYTES) {
+    return { storagePath: null, publicUrl: null, error: "Vídeo muito grande. Máximo: 200 MB." };
+  }
+
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "mp4";
+  const filename = slug
+    ? `${slug}.${ext}`
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+  const filePath = `${userId}/${filename}`;
+  const storagePath = `${bucket}/${filePath}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(bucket)
+    .upload(filePath, file, { cacheControl: "3600", upsert: false, contentType: file.type });
 
   if (uploadError) {
     return { storagePath: null, publicUrl: null, error: uploadError.message };

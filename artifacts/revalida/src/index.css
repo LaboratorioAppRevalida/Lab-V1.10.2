@@ -245,6 +245,23 @@
   }
 }
 
+/* ── Fundo Vivo — GPU-accelerated background keyframe animations ─────────── */
+@keyframes fundo-vivo-spin {
+  from { transform: scale(1.4) rotate(0deg); }
+  to   { transform: scale(1.4) rotate(360deg); }
+}
+
+@keyframes fundo-vivo-pan {
+  0%   { transform: scale(1.2) translateX(-8%); }
+  50%  { transform: scale(1.2) translateX(8%); }
+  100% { transform: scale(1.2) translateX(-8%); }
+}
+
+@keyframes fundo-vivo-pulse {
+  0%, 100% { transform: scale(1.0); }
+  50%      { transform: scale(1.1); }
+}
+
 @layer utilities {
   .gradient-primary {
     background-image: var(--grad-primary);

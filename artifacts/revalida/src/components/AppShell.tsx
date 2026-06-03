@@ -6,27 +6,61 @@ import { usePlatformTheme } from "@/contexts/PlatformThemeContext";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { config } = usePlatformTheme();
 
+  const hasAnim = config.bgImageAnimation !== "none";
+
   return (
     <div
       className="relative min-h-[100dvh] flex flex-col text-foreground overflow-hidden"
       style={{ backgroundColor: config.bgColor }}
     >
-      {/* Background image layer — isolated so opacity/blur/scale don't affect content */}
-      {config.bgImageUrl && (
-        <div
+      {/* ── Background media layer ───────────────────────────────────────── */}
+      {config.bgMediaType === "video" && config.bgVideoUrl ? (
+        <video
+          key={config.bgVideoUrl}
+          src={config.bgVideoUrl}
+          muted
+          loop
+          autoPlay
+          playsInline
           aria-hidden="true"
-          className="absolute inset-0 pointer-events-none"
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
           style={{
-            backgroundImage: `url(${config.bgImageUrl})`,
-            backgroundSize: "cover",
-            backgroundPosition: `${config.bgImageX}% ${config.bgImageY}%`,
             opacity: config.bgImageOpacity / 100,
             filter: config.bgImageBlur > 0 ? `blur(${config.bgImageBlur}px)` : undefined,
             transform: config.bgImageScale !== 100 ? `scale(${config.bgImageScale / 100})` : undefined,
             transformOrigin: "center",
           }}
         />
-      )}
+      ) : config.bgImageUrl ? (
+        /* Outer wrapper: opacity + blur only, never affects content */
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            opacity: config.bgImageOpacity / 100,
+            filter: config.bgImageBlur > 0 ? `blur(${config.bgImageBlur}px)` : undefined,
+          }}
+        >
+          {/* Inner div: image + optional animation (animation owns transform) */}
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: `url(${config.bgImageUrl})`,
+              backgroundSize: "cover",
+              backgroundPosition: `${config.bgImageX}% ${config.bgImageY}%`,
+              transform: !hasAnim && config.bgImageScale !== 100
+                ? `scale(${config.bgImageScale / 100})`
+                : undefined,
+              transformOrigin: "center",
+              animationName: hasAnim ? `fundo-vivo-${config.bgImageAnimation}` : undefined,
+              animationDuration: hasAnim ? `${config.bgImageAnimationSpeed}s` : undefined,
+              animationTimingFunction: "linear",
+              animationIterationCount: hasAnim ? "infinite" : undefined,
+              willChange: hasAnim ? "transform" : undefined,
+            }}
+          />
+        </div>
+      ) : null}
 
       {/* Ambient cyan glow — decorative only, pointer-events-none */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
