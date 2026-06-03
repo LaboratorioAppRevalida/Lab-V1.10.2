@@ -5,6 +5,7 @@ import {
   PlatformConfig,
   PLATFORM_CONFIG_DEFAULTS,
 } from "@/lib/platformConfigService";
+import { supabase } from "@/lib/supabase";
 
 type PlatformThemeState = {
   config: PlatformConfig;
@@ -31,8 +32,20 @@ export function PlatformThemeProvider({ children }: { children: React.ReactNode 
     setIsLoaded(true);
   }, []);
 
+  // Initial fetch on mount
   useEffect(() => {
     void load();
+  }, [load]);
+
+  // Re-fetch whenever auth state changes so Login ↔ App transitions always
+  // show the correct config without requiring a manual page reload.
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        void load();
+      }
+    });
+    return () => subscription.unsubscribe();
   }, [load]);
 
   const setConfig = useCallback((cfg: PlatformConfig) => {
