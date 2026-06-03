@@ -19,7 +19,7 @@ const loginSchema = z.object({
 export default function Login() {
   const [, setLocation] = useLocation();
   const { login } = useAuth();
-  const { config } = usePlatformTheme();
+  const { config, isLoaded } = usePlatformTheme();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof loginSchema>>({
@@ -50,8 +50,8 @@ export default function Login() {
       className="relative min-h-[100dvh] flex items-center justify-center p-4 overflow-hidden"
       style={{ backgroundColor: config.loginBgColor }}
     >
-      {/* ── Background media layer ────────────────────────────────────── */}
-      {config.loginBgMediaType === "video" && config.loginBgVideoUrl ? (
+      {/* ── Background media layer — only after DB config is loaded ─────── */}
+      {isLoaded && config.loginBgMediaType === "video" && config.loginBgVideoUrl ? (
         <video
           key={config.loginBgVideoUrl}
           src={config.loginBgVideoUrl}
@@ -68,7 +68,7 @@ export default function Login() {
             transformOrigin: "center",
           }}
         />
-      ) : config.loginBgImageUrl ? (
+      ) : isLoaded && config.loginBgImageUrl ? (
         <div
           aria-hidden="true"
           className="absolute inset-0 pointer-events-none"
