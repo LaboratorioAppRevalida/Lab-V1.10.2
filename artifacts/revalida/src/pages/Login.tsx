@@ -107,7 +107,15 @@ export default function Login() {
         style={{ background: hexToRgba(gc, 0.75), backdropFilter: "blur(24px)", border: `1px solid ${ac}30` }}
       >
         <CardHeader className="space-y-6 pb-4">
-          <BrandMark />
+          {isLoaded && config.loginLogoUrl ? (
+            <img
+              src={config.loginLogoUrl}
+              alt="Logo"
+              className="max-h-16 mx-auto object-contain mb-4"
+            />
+          ) : (
+            <BrandMark />
+          )}
           <div className="text-center space-y-1.5">
             <h1 className="text-2xl font-bold text-white">Acesse sua conta</h1>
             <p className="text-sm" style={{ color: `${ac}80` }}>Bem-vindo de volta à sua rotina de estudos</p>

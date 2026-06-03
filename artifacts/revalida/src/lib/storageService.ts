@@ -22,7 +22,7 @@ type UploadInput = {
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
 const MAX_SIZE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
 
 const MAX_VIDEO_SIZE_BYTES = 200 * 1024 * 1024;
 const ALLOWED_VIDEO_MIME_TYPES = ["video/mp4", "video/webm"];

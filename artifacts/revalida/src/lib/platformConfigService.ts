@@ -28,6 +28,7 @@ export type PlatformConfig = {
   loginBgVideoUrl: string | null;
   loginBgImageAnimation: string;
   loginBgImageAnimationSpeed: number;
+  loginLogoUrl: string | null;
 };
 
 export const PLATFORM_CONFIG_DEFAULTS: PlatformConfig = {
@@ -57,6 +58,7 @@ export const PLATFORM_CONFIG_DEFAULTS: PlatformConfig = {
   loginBgVideoUrl: null,
   loginBgImageAnimation: "none",
   loginBgImageAnimationSpeed: 60,
+  loginLogoUrl: null,
 };
 
 export async function fetchPlatformConfig(): Promise<PlatformConfig> {
@@ -66,7 +68,7 @@ export async function fetchPlatformConfig(): Promise<PlatformConfig> {
       "bg_color, glass_color, accent_color, bg_image_url, bg_image_opacity, bg_image_blur, bg_image_scale, bg_image_x, bg_image_y, " +
       "bg_media_type, bg_video_url, bg_image_animation, bg_image_animation_speed, " +
       "login_bg_color, login_glass_color, login_accent_color, login_bg_image_url, login_bg_image_opacity, login_bg_image_blur, login_bg_image_scale, login_bg_image_x, login_bg_image_y, " +
-      "login_bg_media_type, login_bg_video_url, login_bg_image_animation, login_bg_image_animation_speed",
+      "login_bg_media_type, login_bg_video_url, login_bg_image_animation, login_bg_image_animation_speed, login_logo_url",
     )
     .eq("id", 1)
     .maybeSingle();
@@ -100,6 +102,7 @@ export async function fetchPlatformConfig(): Promise<PlatformConfig> {
     loginBgVideoUrl: (data.login_bg_video_url as string | null) ?? null,
     loginBgImageAnimation: (data.login_bg_image_animation as string | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageAnimation,
     loginBgImageAnimationSpeed: (data.login_bg_image_animation_speed as number | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageAnimationSpeed,
+    loginLogoUrl: (data.login_logo_url as string | null) ?? null,
   };
 }
 
@@ -135,6 +138,7 @@ export async function upsertPlatformConfig(
       login_bg_video_url: cfg.loginBgVideoUrl,
       login_bg_image_animation: cfg.loginBgImageAnimation,
       login_bg_image_animation_speed: cfg.loginBgImageAnimationSpeed,
+      login_logo_url: cfg.loginLogoUrl,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "id" },

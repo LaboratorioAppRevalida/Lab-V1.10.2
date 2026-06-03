@@ -315,6 +315,11 @@ export default function AdminPersonalizacao() {
   const [loginIsVideoDragging, setLoginIsVideoDragging] = useState(false);
   const loginFileInputRef = useRef<HTMLInputElement>(null);
   const loginVideoInputRef = useRef<HTMLInputElement>(null);
+  const [loginLogoFile, setLoginLogoFile] = useState<File | null>(null);
+  const [loginLogoPreview, setLoginLogoPreview] = useState<string | null>(null);
+  const [loginSavedLogoUrl, setLoginSavedLogoUrl] = useState<string | null>(null);
+  const [loginLogoDragging, setLoginLogoDragging] = useState(false);
+  const loginLogoInputRef = useRef<HTMLInputElement>(null);
 
   const [isSaving, setIsSaving] = useState(false);
 
@@ -358,12 +363,14 @@ export default function AdminPersonalizacao() {
     setLoginBgAnimation(config.loginBgImageAnimation);
     setLoginBgAnimationSpeed(config.loginBgImageAnimationSpeed);
     setLoginSavedBgVideoUrl(config.loginBgVideoUrl);
+    setLoginSavedLogoUrl(config.loginLogoUrl);
   }, [config]);
 
   const previewBgImage = bgImagePreview ?? savedBgImageUrl;
   const loginPreviewBgImage = loginBgImagePreview ?? loginSavedBgImageUrl;
   const activeVideoUrl = bgVideoPreviewUrl ?? savedBgVideoUrl;
   const activeLoginVideoUrl = loginBgVideoPreviewUrl ?? loginSavedBgVideoUrl;
+  const loginLogoPreviewUrl = loginLogoPreview ?? loginSavedLogoUrl;
 
   // ── Image handlers: App ───────────────────────────────────────────────────
   const handleFile = useCallback((file: File) => {
@@ -433,6 +440,25 @@ export default function AdminPersonalizacao() {
     e?.stopPropagation(); setLoginBgVideoFile(null); setLoginSavedBgVideoUrl(null);
   }, []);
 
+  // ── Logo handlers: Login ──────────────────────────────────────────────────
+  const handleLoginLogoFile = useCallback((file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    setLoginLogoPreview(prev => { if (prev) URL.revokeObjectURL(prev); return null; });
+    setLoginLogoFile(file);
+    setLoginLogoPreview(URL.createObjectURL(file));
+  }, []);
+
+  const onLoginLogoDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault(); setLoginLogoDragging(false);
+    const file = e.dataTransfer.files[0]; if (file) handleLoginLogoFile(file);
+  }, [handleLoginLogoFile]);
+
+  const removeLoginLogo = useCallback((e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setLoginLogoPreview(prev => { if (prev) URL.revokeObjectURL(prev); return null; });
+    setLoginLogoFile(null); setLoginSavedLogoUrl(null);
+  }, []);
+
   // ── Reset ─────────────────────────────────────────────────────────────────
   const resetToDefaults = useCallback(() => {
     setTokens(DEFAULT_APP_TOKENS);
@@ -455,8 +481,8 @@ export default function AdminPersonalizacao() {
     setLoginImgY(PLATFORM_CONFIG_DEFAULTS.loginBgImageY);
     setLoginBgAnimation(PLATFORM_CONFIG_DEFAULTS.loginBgImageAnimation);
     setLoginBgAnimationSpeed(PLATFORM_CONFIG_DEFAULTS.loginBgImageAnimationSpeed);
-    removeLoginImage(); removeLoginBgVideo();
-  }, [removeImage, removeBgVideo, removeLoginImage, removeLoginBgVideo]);
+    removeLoginImage(); removeLoginBgVideo(); removeLoginLogo();
+  }, [removeImage, removeBgVideo, removeLoginImage, removeLoginBgVideo, removeLoginLogo]);
 
   // ── Save ──────────────────────────────────────────────────────────────────
   const handleSave = async () => {
@@ -466,6 +492,7 @@ export default function AdminPersonalizacao() {
       let finalBgVideoUrl = savedBgVideoUrl;
       let finalLoginBgImageUrl = loginSavedBgImageUrl;
       let finalLoginBgVideoUrl = loginSavedBgVideoUrl;
+      let finalLoginLogoUrl = loginSavedLogoUrl;
 
       // Upload app background image
       if (bgImageFile && user?.id) {
@@ -519,6 +546,20 @@ export default function AdminPersonalizacao() {
         setLoginSavedBgVideoUrl(r.publicUrl); setLoginBgVideoFile(null);
       }
 
+      // Upload login logo
+      if (loginLogoFile && user?.id) {
+        if (loginSavedLogoUrl) {
+          const m = loginSavedLogoUrl.match(/\/object\/public\/([^/?#]+)\/(.+?)(\?[^#]*)?$/);
+          if (m) await supabase.storage.from(m[1]).remove([decodeURIComponent(m[2])]);
+        }
+        const r = await uploadFile({ file: loginLogoFile, bucket: "resumos-media", userId: user.id, slug: `login-logo-${Date.now()}` });
+        if (r.error) { toast.error(`Erro ao fazer upload do logotipo: ${r.error}`); return; }
+        finalLoginLogoUrl = r.publicUrl;
+        setLoginSavedLogoUrl(r.publicUrl);
+        if (loginLogoPreview) URL.revokeObjectURL(loginLogoPreview);
+        setLoginLogoPreview(null); setLoginLogoFile(null);
+      }
+
       const newConfig = {
         bgColor: tokens.bgColor, glassColor: tokens.glassColor, accentColor: tokens.accentColor,
         bgImageUrl: finalBgImageUrl,
@@ -532,6 +573,7 @@ export default function AdminPersonalizacao() {
         loginBgImageX: loginImgX, loginBgImageY: loginImgY,
         loginBgMediaType, loginBgVideoUrl: finalLoginBgVideoUrl,
         loginBgImageAnimation: loginBgAnimation, loginBgImageAnimationSpeed: loginBgAnimationSpeed,
+        loginLogoUrl: finalLoginLogoUrl,
       };
 
       const { error } = await upsertPlatformConfig(newConfig);
@@ -777,6 +819,56 @@ export default function AdminPersonalizacao() {
                   <ColorRow id="pick-login-accent" label="Cor de destaque / neon" value={loginTokens.accentColor} onChange={v => setLoginTokens(p => ({ ...p, accentColor: v }))} glow />
                 </Card>
 
+                {/* Login logo upload */}
+                <Card className="p-5 flex flex-col gap-4">
+                  <h2 className="text-sm font-semibold text-white uppercase tracking-wider">Identidade Visual (Logotipo)</h2>
+                  <p className="text-[11px] text-cyan-200/40 -mt-1">
+                    Substitui o ícone e texto padrão "Revalida 2ª FASE". Use PNG, JPG ou SVG com fundo transparente para melhor resultado.
+                  </p>
+                  <div
+                    onDragOver={e => { e.preventDefault(); setLoginLogoDragging(true); }}
+                    onDragLeave={() => setLoginLogoDragging(false)}
+                    onDrop={onLoginLogoDrop}
+                    onClick={() => loginLogoInputRef.current?.click()}
+                    className={[
+                      "relative flex flex-col items-center justify-center gap-3 p-6 rounded-xl border-2 border-dashed cursor-pointer transition-all",
+                      loginLogoDragging
+                        ? "border-cyan-400 bg-cyan-400/10 shadow-[0_0_24px_rgba(6,182,212,0.2)]"
+                        : "border-cyan-400/25 hover:border-cyan-400/50 hover:bg-cyan-400/5",
+                    ].join(" ")}
+                  >
+                    <input
+                      ref={loginLogoInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                      onChange={e => { const f = e.target.files?.[0]; if (f) handleLoginLogoFile(f); }}
+                      className="hidden"
+                    />
+                    {loginLogoPreviewUrl ? (
+                      <>
+                        <img src={loginLogoPreviewUrl} alt="Logo preview" className="max-h-16 max-w-full object-contain rounded" />
+                        <p className="text-xs text-cyan-300/60">Clique ou arraste para substituir</p>
+                        {loginLogoFile && <span className="text-[10px] text-cyan-400/60 font-mono">● arquivo novo — salve para confirmar</span>}
+                      </>
+                    ) : (
+                      <>
+                        <div className="w-12 h-12 rounded-full bg-cyan-400/10 border border-cyan-400/20 flex items-center justify-center">
+                          <Image className="w-5 h-5 text-cyan-400" strokeWidth={1.5} />
+                        </div>
+                        <div className="text-center">
+                          <p className="text-sm font-medium text-white">Arraste o logotipo aqui</p>
+                          <p className="text-xs text-cyan-200/50 mt-0.5">ou clique · PNG, JPG, SVG</p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  {loginLogoPreviewUrl && (
+                    <Button variant="secondary" className="w-full text-xs gap-2" onClick={e => { e.stopPropagation(); removeLoginLogo(e); }}>
+                      <Image className="w-3.5 h-3.5" />Remover logotipo
+                    </Button>
+                  )}
+                </Card>
+
                 {/* Login media type + upload */}
                 <Card className="p-5 flex flex-col gap-4">
                   <h2 className="text-sm font-semibold text-white uppercase tracking-wider">Tipo de Mídia de Fundo · Login</h2>
@@ -938,10 +1030,16 @@ export default function AdminPersonalizacao() {
                   <div className="relative w-72 rounded-2xl p-6 flex flex-col gap-4 shadow-2xl"
                     style={{ background: hexToRgba(loginTokens.glassColor, 0.7), backdropFilter: "blur(24px)", border: `1px solid ${loginTokens.accentColor}30` }}>
                     <div className="flex flex-col items-center gap-1 mb-1">
-                      <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${loginTokens.accentColor}20`, border: `1px solid ${loginTokens.accentColor}40` }}>
-                        <span className="text-lg font-black" style={{ color: loginTokens.accentColor }}>R</span>
-                      </div>
-                      <p className="text-white text-sm font-bold tracking-tight">Revalida</p>
+                      {loginLogoPreviewUrl ? (
+                        <img src={loginLogoPreviewUrl} alt="Logo" className="max-h-10 max-w-[160px] object-contain mb-0.5" />
+                      ) : (
+                        <>
+                          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${loginTokens.accentColor}20`, border: `1px solid ${loginTokens.accentColor}40` }}>
+                            <span className="text-lg font-black" style={{ color: loginTokens.accentColor }}>R</span>
+                          </div>
+                          <p className="text-white text-sm font-bold tracking-tight">Revalida</p>
+                        </>
+                      )}
                       <p className="text-[10px]" style={{ color: `${loginTokens.accentColor}80` }}>Acesse sua conta</p>
                     </div>
                     <div className="flex flex-col gap-1.5">
