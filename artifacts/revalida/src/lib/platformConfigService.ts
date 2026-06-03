@@ -10,6 +10,16 @@ export type PlatformConfig = {
   bgImageScale: number;
   bgImageX: number;
   bgImageY: number;
+  // ── Login screen (independent) ────────────────────────────────────────────
+  loginBgColor: string;
+  loginGlassColor: string;
+  loginAccentColor: string;
+  loginBgImageUrl: string | null;
+  loginBgImageOpacity: number;
+  loginBgImageBlur: number;
+  loginBgImageScale: number;
+  loginBgImageX: number;
+  loginBgImageY: number;
 };
 
 export const PLATFORM_CONFIG_DEFAULTS: PlatformConfig = {
@@ -22,13 +32,23 @@ export const PLATFORM_CONFIG_DEFAULTS: PlatformConfig = {
   bgImageScale: 100,
   bgImageX: 50,
   bgImageY: 50,
+  loginBgColor: "#03161a",
+  loginGlassColor: "#06181d",
+  loginAccentColor: "#06b6d4",
+  loginBgImageUrl: null,
+  loginBgImageOpacity: 30,
+  loginBgImageBlur: 0,
+  loginBgImageScale: 100,
+  loginBgImageX: 50,
+  loginBgImageY: 50,
 };
 
 export async function fetchPlatformConfig(): Promise<PlatformConfig> {
   const { data, error } = await supabase
     .from("platform_config")
     .select(
-      "bg_color, glass_color, accent_color, bg_image_url, bg_image_opacity, bg_image_blur, bg_image_scale, bg_image_x, bg_image_y",
+      "bg_color, glass_color, accent_color, bg_image_url, bg_image_opacity, bg_image_blur, bg_image_scale, bg_image_x, bg_image_y, " +
+      "login_bg_color, login_glass_color, login_accent_color, login_bg_image_url, login_bg_image_opacity, login_bg_image_blur, login_bg_image_scale, login_bg_image_x, login_bg_image_y",
     )
     .eq("id", 1)
     .maybeSingle();
@@ -45,6 +65,15 @@ export async function fetchPlatformConfig(): Promise<PlatformConfig> {
     bgImageScale: (data.bg_image_scale as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageScale,
     bgImageX: (data.bg_image_x as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageX,
     bgImageY: (data.bg_image_y as number | null) ?? PLATFORM_CONFIG_DEFAULTS.bgImageY,
+    loginBgColor: (data.login_bg_color as string | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgColor,
+    loginGlassColor: (data.login_glass_color as string | null) ?? PLATFORM_CONFIG_DEFAULTS.loginGlassColor,
+    loginAccentColor: (data.login_accent_color as string | null) ?? PLATFORM_CONFIG_DEFAULTS.loginAccentColor,
+    loginBgImageUrl: (data.login_bg_image_url as string | null) ?? null,
+    loginBgImageOpacity: (data.login_bg_image_opacity as number | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageOpacity,
+    loginBgImageBlur: (data.login_bg_image_blur as number | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageBlur,
+    loginBgImageScale: (data.login_bg_image_scale as number | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageScale,
+    loginBgImageX: (data.login_bg_image_x as number | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageX,
+    loginBgImageY: (data.login_bg_image_y as number | null) ?? PLATFORM_CONFIG_DEFAULTS.loginBgImageY,
   };
 }
 
@@ -63,6 +92,15 @@ export async function upsertPlatformConfig(
       bg_image_scale: cfg.bgImageScale,
       bg_image_x: cfg.bgImageX,
       bg_image_y: cfg.bgImageY,
+      login_bg_color: cfg.loginBgColor,
+      login_glass_color: cfg.loginGlassColor,
+      login_accent_color: cfg.loginAccentColor,
+      login_bg_image_url: cfg.loginBgImageUrl,
+      login_bg_image_opacity: cfg.loginBgImageOpacity,
+      login_bg_image_blur: cfg.loginBgImageBlur,
+      login_bg_image_scale: cfg.loginBgImageScale,
+      login_bg_image_x: cfg.loginBgImageX,
+      login_bg_image_y: cfg.loginBgImageY,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "id" },
@@ -95,10 +133,6 @@ function hexToHsl(hex: string): string {
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
 }
 
-/**
- * Injects platform color tokens into the document's CSS variables so
- * Tailwind-resolved classes (bg-background, text-primary, etc.) pick them up.
- */
 export function applyConfigToRoot(cfg: PlatformConfig) {
   const root = document.documentElement;
   root.style.setProperty("--background", hexToHsl(cfg.bgColor));

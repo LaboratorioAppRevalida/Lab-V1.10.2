@@ -4,11 +4,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePlatformTheme } from "@/contexts/PlatformThemeContext";
 import { BrandMark } from "@/components/BrandMark";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
 const loginSchema = z.object({
@@ -19,6 +19,7 @@ const loginSchema = z.object({
 export default function Login() {
   const [, setLocation] = useLocation();
   const { login } = useAuth();
+  const { config } = usePlatformTheme();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof loginSchema>>({
@@ -35,20 +36,67 @@ export default function Login() {
     }
   };
 
-  return (
-    <div className="relative min-h-[100dvh] flex items-center justify-center p-4 bg-background overflow-hidden">
-      {/* Background Orbs */}
-      <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full gradient-primary opacity-10 blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full gradient-primary opacity-10 blur-[100px] pointer-events-none" />
+  const ac = config.loginAccentColor;
+  const gc = config.loginGlassColor;
 
-      <Card className="w-full max-w-md z-10 border-border/50 shadow-2xl backdrop-blur-sm bg-card/95">
+  function hexToRgba(hex: string, alpha: number) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  return (
+    <div
+      className="relative min-h-[100dvh] flex items-center justify-center p-4 overflow-hidden"
+      style={{ backgroundColor: config.loginBgColor }}
+    >
+      {/* Isolated background image layer */}
+      {config.loginBgImageUrl && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: `url(${config.loginBgImageUrl})`,
+            backgroundSize: "cover",
+            backgroundPosition: `${config.loginBgImageX}% ${config.loginBgImageY}%`,
+            opacity: config.loginBgImageOpacity / 100,
+            filter: config.loginBgImageBlur > 0 ? `blur(${config.loginBgImageBlur}px)` : undefined,
+            transform: config.loginBgImageScale !== 100 ? `scale(${config.loginBgImageScale / 100})` : undefined,
+            transformOrigin: "center",
+          }}
+        />
+      )}
+
+      {/* Ambient orbs */}
+      <div
+        className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full blur-[100px] pointer-events-none"
+        style={{ background: ac, opacity: 0.08 }}
+      />
+      <div
+        className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full blur-[100px] pointer-events-none"
+        style={{ background: ac, opacity: 0.08 }}
+      />
+
+      {/* Login card */}
+      <div
+        className="relative w-full max-w-md z-10 rounded-2xl shadow-2xl"
+        style={{
+          background: hexToRgba(gc, 0.75),
+          backdropFilter: "blur(24px)",
+          border: `1px solid ${ac}30`,
+        }}
+      >
         <CardHeader className="space-y-6 pb-4">
           <BrandMark />
           <div className="text-center space-y-1.5">
-            <h1 className="text-2xl font-bold">Acesse sua conta</h1>
-            <p className="text-sm text-muted-foreground">Bem-vindo de volta à sua rotina de estudos</p>
+            <h1 className="text-2xl font-bold text-white">Acesse sua conta</h1>
+            <p className="text-sm" style={{ color: `${ac}80` }}>
+              Bem-vindo de volta à sua rotina de estudos
+            </p>
           </div>
         </CardHeader>
+
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -57,9 +105,20 @@ export default function Login() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>E-mail</FormLabel>
+                    <FormLabel style={{ color: `${ac}cc` }}>E-mail</FormLabel>
                     <FormControl>
-                      <Input placeholder="seu@email.com" {...field} className="h-11 bg-background" />
+                      <Input
+                        placeholder="seu@email.com"
+                        {...field}
+                        className="h-11 text-white placeholder:text-white/30 border-0 focus-visible:ring-1"
+                        style={{
+                          background: "rgba(255,255,255,0.06)",
+                          outline: "none",
+                          boxShadow: "none",
+                        }}
+                        onFocus={e => { e.currentTarget.style.outline = `1px solid ${ac}60`; }}
+                        onBlur={e => { e.currentTarget.style.outline = "none"; }}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -70,35 +129,63 @@ export default function Login() {
                 name="senha"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Senha</FormLabel>
+                    <FormLabel style={{ color: `${ac}cc` }}>Senha</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} className="h-11 bg-background" />
+                      <Input
+                        type="password"
+                        placeholder="••••••••"
+                        {...field}
+                        className="h-11 text-white placeholder:text-white/30 border-0 focus-visible:ring-1"
+                        style={{
+                          background: "rgba(255,255,255,0.06)",
+                          outline: "none",
+                          boxShadow: "none",
+                        }}
+                        onFocus={e => { e.currentTarget.style.outline = `1px solid ${ac}60`; }}
+                        onBlur={e => { e.currentTarget.style.outline = "none"; }}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
-              <Button type="submit" className="w-full h-11 text-base gradient-primary hover:opacity-90 glow-primary border-0 mt-6" disabled={isLoading}>
+              <Button
+                type="submit"
+                className="w-full h-11 text-base font-semibold text-white border-0 mt-6"
+                style={{
+                  background: `linear-gradient(to bottom, ${ac}dd, ${ac}99)`,
+                  boxShadow: `0 0 24px ${ac}40`,
+                }}
+                disabled={isLoading}
+              >
                 {isLoading ? "Entrando..." : "Entrar"}
               </Button>
             </form>
           </Form>
 
           <div className="mt-4 text-center">
-            <Link href="/esqueci-senha" className="text-sm text-muted-foreground hover:text-foreground transition-colors hover:underline">
+            <Link
+              href="/esqueci-senha"
+              className="text-sm hover:underline transition-colors"
+              style={{ color: `${ac}70` }}
+            >
               Esqueci minha senha
             </Link>
           </div>
 
           <div className="mt-3 text-center text-sm">
-            <span className="text-muted-foreground">Não tem conta? </span>
-            <Link href="/cadastro" className="text-primary font-semibold hover:underline">
+            <span style={{ color: `${ac}60` }}>Não tem conta? </span>
+            <Link
+              href="/cadastro"
+              className="font-semibold hover:underline"
+              style={{ color: ac }}
+            >
               Criar conta
             </Link>
           </div>
         </CardContent>
-      </Card>
+      </div>
     </div>
   );
 }
